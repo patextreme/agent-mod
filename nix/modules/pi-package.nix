@@ -6,9 +6,9 @@
       rootNodeModules = pkgs.buildNpmPackage {
         name = "pi-root-node-modules";
         src = ./../..;
-        # Update via: set to pkgs.lib.fakeHash, run `nix build .#checks.x86_64-linux.pi-root-node-modules`
+        # Update via: set to pkgs.lib.fakeHash, run `nix build .#checks.x86_64-linux.tsc-check`
         # (or any check), copy the `got:` hash back.
-        npmDepsHash = "sha256-K028BLElpgR7dit4Ukmh7C/Ur5NnVn83zAZbSt5btQs=";
+        npmDepsHash = "sha256-p54+iMH3jJMZ9WMNK1ommDzWYTLJlWN3JltSEjTWWL8=";
         makeCacheWritable = true;
         dontNpmBuild = true;
         installPhase = ''
