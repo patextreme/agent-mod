@@ -1007,8 +1007,25 @@ for (const failure of ["missing-model", "missing-auth"] as const) {
     const events: string[] = [];
     // Exercise the installed SDK's actual prompt preflight, not a synthetic UI
     // error event. No constructor, config files, auth store, or model/network is used.
+    const { AgentSession } = await import("@earendil-works/pi-coding-agent");
+    type RuntimeMethods = {
+      prompt: (
+        text: string,
+        options: { expandPromptTemplates: boolean },
+      ) => Promise<void>;
+      _preparePrompt: (
+        text: string,
+        options: { expandPromptTemplates: boolean },
+      ) => Promise<{ text: string; images: unknown }>;
+      _validateModelAndAuth: () => Promise<void>;
+    };
+    const runtime = AgentSession.prototype as unknown as RuntimeMethods;
+    const promptOptions = { expandPromptTemplates: false };
     const facade = {
       isStreaming: false,
+      _promptPreflightCount: 0,
+      _preparePrompt: runtime._preparePrompt,
+      _validateModelAndAuth: runtime._validateModelAndAuth,
       model:
         failure === "missing-model"
           ? undefined
@@ -1029,12 +1046,10 @@ for (const failure of ["missing-model", "missing-auth"] as const) {
       },
     };
     await assert.rejects(
-      (
-        await import("@earendil-works/pi-coding-agent")
-      ).AgentSession.prototype.prompt.call(
+      runtime.prompt.call(
         facade as unknown as AgentSession,
         "actual preflight",
-        { expandPromptTemplates: false },
+        promptOptions,
       ),
       failure === "missing-model" ? /No model selected/ : /No API key found/,
     );
