@@ -6,7 +6,7 @@ Each extension documents its own behavior, configuration, and caveats in a READM
 
 ## Requirements
 
-- Pi `^1.8.0` (declared as a peer dependency in [`package.json`](./package.json)); notify-me requires the final-settlement abort flag added in 1.1.0. See the [locked SDK compatibility evidence](./docs/notify-me-sdk-compatibility.md).
+- Pi `^1.9.0` (declared as a peer dependency in [`package.json`](./package.json)); notify-me requires the final-settlement abort flag added in 1.1.0. See the [locked SDK compatibility evidence](./docs/notify-me-sdk-compatibility.md).
 
 ## Installation
 
