@@ -8,3 +8,6 @@ result-*
 
 # Developer-local pi settings
 .pi/settings.json
+
+# PR screenshots belong in the GitHub web UI upload, not committed to the repo
+.github/assets/
