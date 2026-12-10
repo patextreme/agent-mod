@@ -2,7 +2,7 @@
 
 Part of [Agent Mod](../../README.md).
 
-Build and load the extension with Pi 1.8.0 or newer:
+Build and load the extension with Pi 1.9.0 or newer:
 
 ```bash
 nix build .#pi-notify-me

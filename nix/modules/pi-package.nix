@@ -8,7 +8,7 @@
         src = ./../..;
         # Update via: set to pkgs.lib.fakeHash, run `nix build .#checks.x86_64-linux.tsc-check`
         # (or any check), copy the `got:` hash back.
-        npmDepsHash = "sha256-p54+iMH3jJMZ9WMNK1ommDzWYTLJlWN3JltSEjTWWL8=";
+        npmDepsHash = "sha256-1r5dC+iOeJlO9H6aByxt2YlsVXexSBNJ5HozBxnwKTs=";
         makeCacheWritable = true;
         dontNpmBuild = true;
         installPhase = ''
