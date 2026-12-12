@@ -14,14 +14,14 @@ export interface Usage {
 }
 
 /**
- * Status-slot text shown in the footer, e.g. `opencode-go: 3.0% / 1.0% / 0.0%`
+ * Status-slot text shown in the footer, e.g. `oc-go: 3.0% / 1.0% / 0.0%`
  * (rolling / weekly / monthly). Every known value renders with exactly one
  * decimal place. Unknown windows render as `?` so a partial or failed response
- * keeps the slot visible (e.g. `opencode-go: 3.0% / ? / 0.0%`, or
- * `opencode-go: ? / ? / ?` on failure).
+ * keeps the slot visible (e.g. `oc-go: 3.0% / ? / 0.0%`, or `oc-go: ? / ? / ?`
+ * on failure).
  */
 export function formatUsage(usage: Usage): string {
-  return `opencode-go: ${formatPercent(usage.rolling)} / ${formatPercent(usage.weekly)} / ${formatPercent(usage.monthly)}`;
+  return `oc-go: ${formatPercent(usage.rolling)} / ${formatPercent(usage.weekly)} / ${formatPercent(usage.monthly)}`;
 }
 
 function formatPercent(percent: number | null): string {
