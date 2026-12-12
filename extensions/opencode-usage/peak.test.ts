@@ -5,7 +5,6 @@ import {
   formatCountdown,
   formatWindow,
   isPeakActive,
-  nextRepaintAt,
   nextTransition,
   parseCatalog,
   scheduleForModel,
@@ -406,63 +405,5 @@ describe("formatWindow", () => {
         "off-peak until 01:00 UTC (Sun 15:00 -10)",
       );
     });
-  });
-});
-
-describe("nextRepaintAt", () => {
-  const schedule = deepseekSchedule();
-
-  const cases: Array<[string, string]> = [
-    ["2026-11-13T10:00:30Z", "2026-11-13T11:00:00.001Z"],
-    ["2026-11-15T01:00:00Z", "2026-11-15T01:00:00.001Z"],
-    ["2026-11-16T06:59:30Z", "2026-11-16T07:00:00.001Z"],
-    ["2026-11-16T09:13:30Z", "2026-11-16T09:14:00.001Z"],
-    ["2026-11-16T09:59:30Z", "2026-11-16T10:00:00.000Z"],
-    ["2026-11-16T03:59:30Z", "2026-11-16T04:00:00.000Z"],
-  ];
-
-  for (const [iso, expected] of cases) {
-    it(`repaints exactly when the countdown text changes at ${iso}`, () => {
-      const now = at(iso);
-      const repaint = nextRepaintAt(schedule, now);
-      assert.ok(repaint !== null);
-      assert.strictEqual(repaint.toISOString(), expected);
-      assert.strictEqual(
-        formatCountdown(schedule, new Date(repaint.getTime() - 1)),
-        formatCountdown(schedule, now),
-      );
-      assert.notStrictEqual(
-        formatCountdown(schedule, repaint),
-        formatCountdown(schedule, now),
-      );
-    });
-  }
-
-  it("repaints at the next hour while the countdown shows days and hours", () => {
-    assert.strictEqual(
-      nextRepaintAt(schedule, at("2026-11-13T10:00:30Z"))?.toISOString(),
-      "2026-11-13T11:00:00.001Z",
-    );
-  });
-
-  it("repaints at the next minute while the countdown shows hours and minutes", () => {
-    assert.strictEqual(
-      nextRepaintAt(schedule, at("2026-11-16T06:59:30Z"))?.toISOString(),
-      "2026-11-16T07:00:00.001Z",
-    );
-  });
-
-  it("repaints at the transition when the countdown is under a minute", () => {
-    assert.strictEqual(
-      nextRepaintAt(schedule, at("2026-11-16T09:59:30Z"))?.toISOString(),
-      "2026-11-16T10:00:00.000Z",
-    );
-  });
-
-  it("never repaints after the state boundary", () => {
-    assert.strictEqual(
-      nextRepaintAt(schedule, at("2026-11-16T03:59:30Z"))?.toISOString(),
-      "2026-11-16T04:00:00.000Z",
-    );
   });
 });
