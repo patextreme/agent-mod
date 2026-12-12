@@ -54,15 +54,6 @@ nix build .#pi-notify-me
 
 Each output is a directory containing the extension, ready to load with Pi's extension path option. The flake also exposes `pi-prompts` and `pi-skills`.
 
-It additionally exposes [`pi-acp`](./nix/packages/pi-acp/README.md), an ACP stdio adapter for Pi, ported from Ptah with its MCP-support patch:
-
-```bash
-nix build .#pi-acp
-./result/bin/pi-acp
-```
-
-Pi must be installed separately and available on `PATH`, or selected with `PI_ACP_PI_COMMAND`. This is a standalone Nix package, not part of `pi install`, and is not added to the development shell. `nix flake check` builds it and runs its upstream and patch tests.
-
 ## Skill toolkit
 
 `pr-review-repair` needs an **enhanced Pi host**: stock Pi alone is not sufficient, and installation exposes instructions plus bundled references, not an orchestration runtime or credentials. Before invoking it, prepare:
