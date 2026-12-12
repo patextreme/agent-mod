@@ -38,8 +38,8 @@ const CATALOG_BODY = JSON.stringify({
 });
 
 const NOW = "2026-11-16T09:13:30Z";
-const METERS = "opencode-go: 3.0% / 1.0% / 0.0%";
-const PEAK_STATUS = `${METERS} · peak · 46m left`;
+const METERS = "oc-go: 3.0% / 1.0% / 0.0%";
+const PEAK_STATUS = `${METERS} · peak`;
 
 interface ModelLike {
   id: string;
@@ -243,9 +243,9 @@ describe("opencode-usage extension", () => {
     );
     assert.ok(
       harness.colors.some(
-        (call) => call.color === "warning" && call.text === "peak · 46m left",
+        (call) => call.color === "warning" && call.text === "peak",
       ),
-      "only the peak state tag uses the warning colour",
+      "only the peak tag uses the warning colour",
     );
   });
 
@@ -284,55 +284,58 @@ describe("opencode-usage extension", () => {
 
     await harness.select(GO_MODEL);
 
-    assert.strictEqual(
-      harness.lastStatus(),
-      "opencode-go: ? / ? / ? · peak · 46m left",
-    );
+    assert.strictEqual(harness.lastStatus(), "oc-go: ? / ? / ? · peak");
     assert.ok(
       harness.colors.some(
-        (call) =>
-          call.color === "dim" && call.text === "opencode-go: ? / ? / ?",
+        (call) => call.color === "dim" && call.text === "oc-go: ? / ? / ?",
       ),
     );
     assert.ok(
       harness.colors.some(
-        (call) => call.color === "warning" && call.text === "peak · 46m left",
+        (call) => call.color === "warning" && call.text === "peak",
       ),
     );
   });
 
-  it("repaints at the next countdown change without fetching", async (t) => {
+  it("stays quiet through countdown changes and repaints at the boundary", async (t) => {
     const harness = createHarness(t);
     await harness.select(GO_MODEL);
     const fetches = harness.fetchCalls.length;
     const writes = harness.statusCount();
 
-    t.mock.timers.tick(30_000);
+    // NOW is 09:13:30; the next schedule transition is 10:00:00, 46m30s away.
+    t.mock.timers.tick(46 * 60 * 1000 + 30 * 1000 - 1);
     assert.strictEqual(harness.statusCount(), writes);
     assert.strictEqual(harness.lastStatus(), PEAK_STATUS);
 
     t.mock.timers.tick(1);
     assert.strictEqual(harness.statusCount(), writes + 1);
-    assert.strictEqual(harness.lastStatus(), `${METERS} · peak · 45m left`);
+    assert.strictEqual(harness.lastStatus(), METERS);
     assert.strictEqual(harness.fetchCalls.length, fetches);
   });
 
-  it("repaints at the boundary and switches to off-peak without fetching", async (t) => {
+  it("drops the peak tag at the boundary without fetching", async (t) => {
     const harness = createHarness(t, { now: "2026-11-16T09:59:30Z" });
     await harness.select(GO_MODEL);
-    assert.strictEqual(
-      harness.lastStatus(),
-      `${METERS} · peak · under a minute left`,
-    );
+    assert.strictEqual(harness.lastStatus(), PEAK_STATUS);
     const fetches = harness.fetchCalls.length;
 
     t.mock.timers.tick(30_000);
 
-    assert.strictEqual(
-      harness.lastStatus(),
-      `${METERS} · off-peak · 15h00m left`,
-    );
+    assert.strictEqual(harness.lastStatus(), METERS);
     assert.strictEqual(harness.fetchCalls.length, fetches);
+  });
+
+  it("adds the peak tag when the next peak window starts", async (t) => {
+    const harness = createHarness(t, { now: "2026-11-16T00:59:30Z" });
+    await harness.select(GO_MODEL);
+    assert.strictEqual(harness.lastStatus(), METERS);
+    const writes = harness.statusCount();
+
+    t.mock.timers.tick(30_000);
+
+    assert.strictEqual(harness.statusCount(), writes + 1);
+    assert.strictEqual(harness.lastStatus(), PEAK_STATUS);
   });
 
   it("clears idempotently on tagless switches and session shutdown", async (t) => {
@@ -371,6 +374,19 @@ describe("opencode-usage extension", () => {
     assert.strictEqual(harness.catalogRequests(), 0);
   });
 
+  it("reports the countdown and absolute window for an eligible model", async (t) => {
+    const harness = createHarness(t);
+
+    await harness.runCommand();
+
+    assert.strictEqual(harness.notices.length, 1);
+    assert.strictEqual(harness.notices[0]?.level, "info");
+    assert.match(
+      harness.notices[0]?.message ?? "",
+      /^oc-go: 3\.0% \/ 1\.0% \/ 0\.0% · 46m left · peak until 10:00 UTC \(/,
+    );
+  });
+
   it("manual refresh adds one warning when the catalog is unavailable", async (t) => {
     const harness = createHarness(t, { catalogStatus: 500 });
 
@@ -398,11 +414,8 @@ describe("opencode-usage extension", () => {
     assert.strictEqual(harness.notices[0]?.level, "info");
     assert.match(
       harness.notices[0]?.message ?? "",
-      /^opencode-go: \? \/ \? \/ \? · peak until 10:00 UTC \(/,
+      /^oc-go: \? \/ \? \/ \? · 46m left · peak until 10:00 UTC \(/,
     );
-    assert.strictEqual(
-      harness.lastStatus(),
-      "opencode-go: ? / ? / ? · peak · 46m left",
-    );
+    assert.strictEqual(harness.lastStatus(), "oc-go: ? / ? / ? · peak");
   });
 });

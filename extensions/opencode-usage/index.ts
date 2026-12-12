@@ -5,32 +5,33 @@
  * inference-gateway meters behind the Go plan; it may change or disappear
  * without notice) and shows the consumed percentage of the rolling (five-hour),
  * weekly, and monthly allowances as a footer status slot:
- * `opencode-go: 3.0% / 1.0% / 0.0%` (rolling / weekly / monthly).
+ * `oc-go: 3.0% / 1.0% / 0.0%` (rolling / weekly / monthly).
  *
  * While an opencode-go model with recurring weekday/hour pricing multipliers is
- * selected, the slot also reports the current side of the published peak
- * schedule and the time to its next boundary:
- * `opencode-go: 3.0% / 1.0% / 0.0% · peak · 3h01m left`. The schedule comes
- * from the undocumented `GET /inference/go/v1/models` catalog rather than a
- * hardcoded table; date-only promo multipliers never produce a tag.
+ * selected, the slot adds ` · peak` only while the published peak schedule
+ * applies. Off-peak renders the meters with no tag; the footer never shows
+ * `off-peak`, so an untagged slot can mean off-peak or an unavailable catalog.
+ * The schedule comes from the undocumented `GET /inference/go/v1/models`
+ * catalog rather than a hardcoded table; date-only promo multipliers never
+ * produce a tag.
  *
  * Refreshes on `session_start` when the current model is already opencode-go,
  * on `model_select` for opencode-go, and via `/opencode-usage-refresh`.
  * Automatic triggers clear the slot for any other provider. The explicit
- * command always fetches and paints usage for the selected model, adding the
- * peak tag only when that model is eligible. One self-rescheduling timer
- * repaints at the earlier of the next boundary and the next countdown change;
- * it never fetches. The catalog is fetched at most once per process and cached
- * only on success, so a failure retries on the next trigger. Reuses pi's
- * resolved opencode-go provider key (`ctx.modelRegistry`), so no separate
- * configuration is needed.
+ * command always fetches and paints usage for the selected model and reports
+ * the countdown to the next boundary plus the absolute peak window. One
+ * self-rescheduling timer repaints at the next schedule transition, never at
+ * countdown changes, and never fetches. The catalog is fetched at most once
+ * per process and cached only on success, so a failure retries on the next
+ * trigger. Reuses pi's resolved opencode-go provider key
+ * (`ctx.modelRegistry`), so no separate configuration is needed.
  *
  * Both endpoints are undocumented and treated as unstable: every failure path
- * is non-throwing. A failed usage read still shows the peak tag; a failed
- * catalog read still shows the meters without a tag. A missing provider key
- * silently clears the slot on automatic triggers. Automatic refreshes never
- * notify; the explicit command reports usage once and adds at most one catalog
- * warning.
+ * is non-throwing. A failed usage read still shows `?` meters and, during peak,
+ * the tag; a failed catalog read still shows the meters without a tag. A
+ * missing provider key silently clears the slot on automatic triggers.
+ * Automatic refreshes never notify; the explicit command reports usage once
+ * and adds at most one catalog warning.
  */
 
 import type {
@@ -49,7 +50,7 @@ import {
   formatCountdown,
   formatWindow,
   isPeakActive,
-  nextRepaintAt,
+  nextTransition,
   type PeakSchedule,
   parseCatalog,
   scheduleForModel,
@@ -204,7 +205,6 @@ interface SelectionState {
 interface PeakStatus {
   schedule: PeakSchedule;
   peak: boolean;
-  countdown: string;
 }
 
 function emptySelection(): SelectionState {
@@ -217,7 +217,7 @@ function emptySelection(): SelectionState {
   };
 }
 
-/** Derive the catalog tag once for both footer rendering and refresh output. */
+/** Derive the schedule and current side for the footer and refresh output. */
 function peakStatus(
   catalog: Catalog | null,
   modelId: string | undefined,
@@ -226,13 +226,7 @@ function peakStatus(
   if (catalog === null || modelId === undefined) return null;
   const schedule = scheduleForModel(catalog, modelId);
   if (schedule === null) return null;
-  const countdown = formatCountdown(schedule, instant);
-  if (countdown === null) return null;
-  return {
-    schedule,
-    peak: isPeakActive(schedule, instant),
-    countdown,
-  };
+  return { schedule, peak: isPeakActive(schedule, instant) };
 }
 
 export default function opencodeUsageExtension(pi: ExtensionAPI): void {
@@ -310,17 +304,18 @@ export default function opencodeUsageExtension(pi: ExtensionAPI): void {
       return;
     }
 
-    const tag = `${status.peak ? "peak" : "off-peak"} · ${status.countdown}`;
-    const coloredTag = ctx.ui.theme.fg(status.peak ? "warning" : "dim", tag);
-    ctx.ui.setStatus(STATUS_KEY, `${meters} · ${coloredTag}`);
+    // Deliberately terse: meters, plus `peak` only while peak pricing applies.
+    // The countdown and absolute window live in the explicit refresh report.
+    const tag = status.peak ? ` · ${ctx.ui.theme.fg("warning", "peak")}` : "";
+    ctx.ui.setStatus(STATUS_KEY, `${meters}${tag}`);
     scheduleTimer(ctx, status.schedule);
   }
 
-  /** Arm the one repaint timer at the next visual change. Never fetches. */
+  /** Arm the one repaint timer at the next schedule transition. Never fetches. */
   function scheduleTimer(ctx: ExtensionContext, schedule: PeakSchedule): void {
     clearTimer();
     const now = new Date();
-    const next = nextRepaintAt(schedule, now);
+    const next = nextTransition(schedule, now);
     if (next === null) return;
     timerCtx = ctx;
     timer = setTimeout(
@@ -335,8 +330,8 @@ export default function opencodeUsageExtension(pi: ExtensionAPI): void {
   /**
    * One sync path for every trigger. Automatic triggers clear the slot for
    * non-opencode-go models; an explicit refresh instead fetches and paints
-   * usage for whatever model is selected, and only adds the catalog tag when
-   * the model is eligible.
+   * usage for whatever model is selected, and only adds the peak state,
+   * countdown, and absolute window when the model is eligible.
    */
   function sync(
     ctx: ExtensionContext,
@@ -415,9 +410,10 @@ export default function opencodeUsageExtension(pi: ExtensionAPI): void {
   });
 
   // Manual refresh. The user asked explicitly, so this always refreshes usage
-  // for the selected model even when it is not opencode-go; the peak tag and
-  // absolute window appear only when that model is eligible. Report usage once
-  // and add at most one catalog warning. Automatic refreshes stay silent.
+  // for the selected model even when it is not opencode-go; the peak state,
+  // countdown, and absolute window appear only when that model is eligible.
+  // Report usage once and add at most one catalog warning. Automatic refreshes
+  // stay silent.
   pi.registerCommand("opencode-usage-refresh", {
     description:
       "Refresh the OpenCode Go usage shown in the footer status slot",
@@ -429,10 +425,12 @@ export default function opencodeUsageExtension(pi: ExtensionAPI): void {
 
       const now = new Date();
       const status = peakStatus(outcome.catalog, model?.id, now);
+      const countdown =
+        status === null ? null : formatCountdown(status.schedule, now);
       const window =
         status === null ? null : formatWindow(status.schedule, now);
 
-      const report = usageReport(outcome, window);
+      const report = usageReport(outcome, countdown, window);
       ctx.ui.notify(report.message, report.level);
 
       const warning = catalogNotification(outcome);
@@ -441,15 +439,20 @@ export default function opencodeUsageExtension(pi: ExtensionAPI): void {
   });
 }
 
-/** One usage-window report, using `?` meters when only the window is known. */
+/** One usage-window report: meters, the command-only countdown, and the window. */
 function usageReport(
   outcome: RefreshOutcome,
+  countdown: string | null,
   window: string | null,
 ): Notification {
   const meters = formatUsage(outcome.usage);
-  if (!isUnknownUsage(outcome.usage) || window !== null) {
+  const detail = [countdown, window].filter(
+    (part): part is string => part !== null,
+  );
+  if (!isUnknownUsage(outcome.usage) || detail.length > 0) {
     return {
-      message: window === null ? meters : `${meters} · ${window}`,
+      message:
+        detail.length === 0 ? meters : `${meters} · ${detail.join(" · ")}`,
       level: "info",
     };
   }

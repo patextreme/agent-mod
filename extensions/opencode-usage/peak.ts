@@ -130,20 +130,15 @@ export function nextTransition(
 interface CountdownStep {
   /** Smallest remaining time this step renders. */
   readonly minimum: number;
-  /** Repaint quantum at which the rendered text advances, or 0 at the boundary. */
-  readonly quantum: number;
   readonly render: (remaining: number) => string;
 }
 
-/**
- * The single countdown ladder: formatCountdown renders through it, and
- * nextRepaintAt derives its repaint quantum from the same step.
- */
+/** The single countdown ladder used by the explicit refresh report. */
 const COUNTDOWN_LADDER: readonly CountdownStep[] = [
-  { minimum: DAY_MS, quantum: HOUR_MS, render: renderDays },
-  { minimum: HOUR_MS, quantum: MINUTE_MS, render: renderHours },
-  { minimum: MINUTE_MS, quantum: MINUTE_MS, render: renderMinutes },
-  { minimum: 0, quantum: 0, render: () => "under a minute left" },
+  { minimum: DAY_MS, render: renderDays },
+  { minimum: HOUR_MS, render: renderHours },
+  { minimum: MINUTE_MS, render: renderMinutes },
+  { minimum: 0, render: () => "under a minute left" },
 ];
 
 function countdownStep(remaining: number): CountdownStep {
@@ -184,27 +179,6 @@ export function formatCountdown(
   const next = nextTransition(schedule, instant);
   if (next === null) return null;
   return countdownText(next.getTime() - instant.getTime());
-}
-
-/**
- * Earliest instant the slot must repaint: the next state boundary, or the next
- * moment the countdown text changes if that comes first. Never fetches.
- */
-export function nextRepaintAt(
-  schedule: PeakSchedule,
-  instant: Date,
-): Date | null {
-  const next = nextTransition(schedule, instant);
-  if (next === null) return null;
-  const now = instant.getTime();
-  const remaining = next.getTime() - now;
-  const quantum = countdownStep(remaining).quantum;
-  if (quantum === 0) return next;
-  // The displayed component drops just after the quantum boundary where the
-  // remaining time becomes an exact multiple; at the boundary itself the text
-  // still shows the previous unit.
-  const boundary = next.getTime() - Math.floor(remaining / quantum) * quantum;
-  return new Date(boundary + 1);
 }
 
 /**

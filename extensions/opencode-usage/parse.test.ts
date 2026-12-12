@@ -232,35 +232,35 @@ describe("formatUsage", () => {
   it("formats all three consumed percentages", () => {
     assert.strictEqual(
       formatUsage({ rolling: 3, weekly: 1, monthly: 0 }),
-      "opencode-go: 3.0% / 1.0% / 0.0%",
+      "oc-go: 3.0% / 1.0% / 0.0%",
     );
   });
 
   it("keeps one decimal place for fractional values", () => {
     assert.strictEqual(
       formatUsage({ rolling: 3.6, weekly: 12.25, monthly: 0.4 }),
-      "opencode-go: 3.6% / 12.3% / 0.4%",
+      "oc-go: 3.6% / 12.3% / 0.4%",
     );
   });
 
   it("formats full consumption as 100.0%", () => {
     assert.strictEqual(
       formatUsage({ rolling: 100, weekly: 100, monthly: 100 }),
-      "opencode-go: 100.0% / 100.0% / 100.0%",
+      "oc-go: 100.0% / 100.0% / 100.0%",
     );
   });
 
   it("renders ? for unknown values", () => {
     assert.strictEqual(
       formatUsage({ rolling: null, weekly: null, monthly: null }),
-      "opencode-go: ? / ? / ?",
+      "oc-go: ? / ? / ?",
     );
   });
 
   it("renders ? only for a partially unknown result", () => {
     assert.strictEqual(
       formatUsage({ rolling: 3, weekly: null, monthly: 0 }),
-      "opencode-go: 3.0% / ? / 0.0%",
+      "oc-go: 3.0% / ? / 0.0%",
     );
   });
 });

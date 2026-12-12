@@ -17,7 +17,8 @@ Consequences:
 
 - The extension depends on a second undocumented endpoint. If either the usage endpoint or the catalog changes or disappears, that data source degrades independently; the catalog failure renders the meters without a tag, and the explicit refresh adds one warning.
 - The success-only cache means one catalog read per process in the normal case, but every failed read retries on the next trigger. Failures are never cached into a permanent untagged state.
-- UTC windows are interpreted with the process clock. A wrong local clock produces a wrong tag and countdown; timezone configuration and clock validation remain out of scope.
+- UTC windows are interpreted with the process clock. A wrong local clock produces a wrong footer tag and a wrong countdown/window in the explicit report; timezone configuration and clock validation remain out of scope.
+- The footer renders `peak` only while peak pricing applies and never renders `off-peak`. An off-peak footer is therefore indistinguishable from an unavailable catalog read; the explicit refresh carries the absolute window and the catalog warning.
 - The explicit refresh names the UTC weekday when the next boundary falls on another UTC date, and the local weekday when it falls on another local date or when that local date differs from its UTC date, so a Friday-to-Monday gap cannot read as same-day.
 - Date-based multipliers are deliberately not part of the peak schedule. A future model with a mixed date and recurring rule would need this decision revisited.
 - Tests cover the pure catalog/peak module and the extension lifecycle with a fake API, fetch, and clock; no network request runs in the gate.
