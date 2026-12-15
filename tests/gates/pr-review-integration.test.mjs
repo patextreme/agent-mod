@@ -29,7 +29,10 @@ test("policy, scope and publication use the accepted discovery limit, including 
     .split("### Example:")[0];
   assert.match(capped, /selected two-round window/);
   assert.match(capped, /\*\*Rounds:\*\* 2\/2/);
-  assert.match(capped, /rounds 2\/2/);
+  assert.match(
+    capped,
+    /\*\*Reviewed:\*\* `abc5678` · \*\*Delivered:\*\* `def5678`/,
+  );
 });
 
 test("review and verify lifecycle acceptance require evaluated coverage locators, not boolean-only declarations", () => {
@@ -56,28 +59,28 @@ test("review and verify lifecycle acceptance require evaluated coverage locators
   );
 });
 
-test("publication and recovery preserve replayable lifecycle prefixes and effective accounting", () => {
-  const audit = reference("audit-publication.md");
+test("replay stays private; publication accepts exact read-back before delivery", () => {
+  const publication = reference("publication.md");
+  assert.match(publication, /snapshot\.json.*before dispatch/);
+  assert.match(publication, /plan snapshot\.json summary\.json/);
   assert.match(
-    audit,
-    /`content` is serialized JSON containing `journal` and `state`/,
+    publication,
+    /recover snapshot\.json summary\.json observation\.json/,
   );
   assert.match(
-    audit,
-    /original contract and every ordered event through the active comment `start` or `notice-start`/,
+    publication,
+    /publication input\/plan\/receipt locators.*before applying the comment `result` or `notice-result`/,
   );
-  assert.match(
-    audit,
-    /effective `limit`, `remaining`, frozen budgets, all attempt counts/,
-  );
-  assert.match(audit, /recover.*recoveredItems/s);
-  assert.match(audit, /replay.*unpublished suffix/s);
-  const reports = reference("report-contracts.md");
-  assert.match(reports, /publication input\/plan\/receipt locators/);
-  assert.match(
-    reports,
-    /before applying the comment `result` or `notice-result`/,
-  );
+  assert.match(publication, /not restore a run/);
   const flow = reference("pseudocode.md");
-  assert.match(flow, /PLAN and RECOVER audit under Report contracts/);
+  assert.match(flow, /never reconstruct state from comments/);
+  assert.match(
+    flow,
+    /local state missing or inconsistent: STOP for human reconciliation/,
+  );
+  assert.equal(flow.match(/PLAN summary under Report contracts/g)?.length, 2);
+  assert.equal(
+    flow.match(/RECOVER receipt by authenticated read-back/g)?.length,
+    2,
+  );
 });

@@ -62,7 +62,7 @@ Each output is a directory containing the extension, ready to load with Pi's ext
 - **External skill** — supply `code-review` yourself; it is not bundled. Resolve its real location and pass the absolute path plus repository/worktree context to delegates.
 - **Delivery access** — Git and authenticated `gh` access to PRs, issues, checks, pushes, and comments, plus commit signing and DCO sign-off. Target-project policy stays controlling.
 
-Invocation authorizes qualifying edits and publication — commits, normal pushes, and verified PR history comments — not merges or a tool-permission bypass. Read [the skill](./skills/pr-review-repair/SKILL.md) for prerequisites, the three-round discovery window, and the fix-and-verify loop; it ships the complete [MIT notice](./skills/LICENSE). Frontmatter, packaging, and discovery checks give static distribution assurance only — not live operational safety, model obedience, or stock-Pi runtime support.
+Invocation authorizes qualifying edits and publication — commits, normal pushes, and verified PR summaries — not merges or a tool-permission bypass. Keep the [private local run directory](./skills/pr-review-repair/references/lifecycle.md#persist-before-spending) for resumption; comments alone cannot restore a run. Read [the skill](./skills/pr-review-repair/SKILL.md) for prerequisites, the three-round discovery window, and the fix-and-verify loop; it ships the complete [MIT notice](./skills/LICENSE). Frontmatter, packaging, and discovery checks give static distribution assurance only — not live operational safety, model obedience, or stock-Pi runtime support.
 
 ## Development
 
