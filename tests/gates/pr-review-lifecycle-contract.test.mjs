@@ -56,7 +56,7 @@ test("the real procedure requires persisted guarded dispatches and cumulative re
 test("recovery returns terminal outcomes and records interruption before receipt recovery and guarded resume", () => {
   const flow = read("references/pseudocode.md");
   const recovery = flow.slice(
-    flow.indexOf("ELSE:\n  RECOVER publication"),
+    flow.indexOf("ELSE:\n  RECOVER original local journal"),
     flow.indexOf("contract = RUN prepare"),
   );
   assert.match(
@@ -72,7 +72,7 @@ test("recovery returns terminal outcomes and records interruption before receipt
     /Follow \[Lifecycle guard\].*terminal return, interruption\/pause/,
   );
   assert.match(
-    read("references/audit-publication.md"),
+    read("references/publication.md"),
     /Follow \[Lifecycle guard recovery\]/,
   );
 });

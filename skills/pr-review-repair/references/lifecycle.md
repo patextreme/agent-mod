@@ -4,7 +4,7 @@ Read before preparation, every dispatch/result, resume, and finish. [lifecycle.m
 
 ## Persist before spending
 
-Keep one JSON journal outside the PR's tracked files. Resolve `lifecycle.mjs` relative to this bundled reference, not an installed default skill. Commands (absolute paths in actual calls):
+Use a persistent private directory outside the worktree, e.g. `${XDG_STATE_HOME:-$HOME/.local/state}/pr-review-repair/HOST/OWNER/REPO/NUMBER/INITIAL_SHA/` with `umask 077`. Use validated path components from the canonical PR identity. Look up runs by PR, not just the current head, which may have advanced. Keep one JSON journal per run alongside the full evidence, handoffs and receipts. Retain them across sessions; never commit or upload them. Resolve `lifecycle.mjs` relative to this bundled reference, not an installed default skill. Commands (absolute paths in actual calls):
 
 ```bash
 node lifecycle.mjs init RUN.json CONTRACT.json
@@ -16,7 +16,7 @@ node lifecycle.mjs apply RUN.json EVENT.json
 
 API: `createRun(contract) -> journal`, `append(journal, event) -> newJournal`, `replay(journal) -> state`. Failed appends leave the original journal untouched. Version 1 journals contain only the immutable contract and ordered boundary events; full reports/diffs stay in their normal audit artifacts, not a second transcript system.
 
-Before the first setup delegate, persist a provisional contract with `runId` (original head SHA), exact `pr` identity, pinned `base` (merge-base SHA), initial aligned `head`, `limit` (default 3; integer 1–3), and accepted `budgets`. Resolve ambiguous PR selection with the user rather than investigating multiple PRs. Accept the sticky preparation contract only after complete preparation evidence. The effective contract includes the following finite defaults, materialized in the journal:
+Before the first setup delegate, persist a provisional contract with `runId` (original head SHA), canonical HTTPS `pr` URL ending in `/pull/NUMBER`, pinned `base` (merge-base SHA), initial aligned `head`, `limit` (default 3; integer 1–3), and accepted `budgets`. Resolve ambiguous PR selection with the user rather than investigating multiple PRs. Accept the sticky preparation contract only after complete preparation evidence. The effective contract includes the following finite defaults, materialized in the journal:
 
 | Stage | Total dispatch attempts for the entire run |
 | --- | ---: |
@@ -37,7 +37,7 @@ Accept any maintainer-selected positive finite integer stage budgets at creation
 
 Every event supplies `revision` equal to the current journal event count and `observed: {base, head, remoteHead}` freshly checked against the expected phase-specific git/PR state. A complete commit/push result observes its authorized new local/remote head, not the old one. A `pause` can record mismatching actual heads without accepting them. The validator compares these assertions; it does not execute git or fetch GitHub. Dirty files during repair must be attributable to the preserved authorized operation; unrelated changes pause the run.
 
-Event prose is published accounting: `pause` reasons, `resume` authorizations and `progress` units carry the exact state and the recovery input, not a narrative, because the complete journal prefix is republished inline in every record under the publication budget.
+Keep event prose concise and private: `pause` reasons, `resume` authorizations and `progress` units carry the exact state and recovery input.
 
 | Event | Required data and effect |
 | --- | --- |
@@ -50,7 +50,7 @@ Event prose is published accounting: `pause` reasons, `resume` authorizations an
 | `notice-start` / `notice-result` | While paused, charge a delivery attempt before publishing an escalation record, then save `complete`, `record`, and verified `receipt`. Preserve the separate repair/delivery operation. A failed publication remains bounded; report missing receipts directly if it cannot proceed. A completed notice cannot repeat within that pause. |
 | `finish` | No new evidence: checks the previously accepted current-head evidence and verified summary receipt. |
 
-For review and verify, `record` locates the accepted stage manifest: actual absolute paths to each substantive report, `coverage.json`, `coverage-evaluation.json`, saved originals and handoff, plus evaluator exit statuses and the supervisor's manifest/source/check acceptance. Review includes both independent axes; verify includes every recorded ID. Apply the mandatory [coverage evidence evaluation](./coverage-evidence.md) before attesting complete coverage. The lifecycle guard validates transitions and attestations, not these files; the coverage evaluator validates declarations, not substantive review or check success. Pass the actual locators to the next delegate. Preserve complete accepted axis/verifier reports, coverage handoff/evaluation, and the ledger/check/accounting/operation evidence required by Report contracts in the durable audit, not just local paths. Saved original source/diff read outputs remain private recovery artifacts with pinned-source pointers; retain actual exposure evidence for compaction recovery without publishing every source read or the full diff.
+For review and verify, `record` locates the accepted stage manifest: actual absolute paths to each substantive report, `coverage.json`, `coverage-evaluation.json`, saved originals and handoff, plus evaluator exit statuses and the supervisor's manifest/source/check acceptance. Review includes both independent axes; verify includes every recorded ID. Apply the mandatory [coverage evidence evaluation](./coverage-evidence.md) before attesting complete coverage. The lifecycle guard validates transitions and attestations, not these files; the coverage evaluator validates declarations, not substantive review or check success. Pass the actual locators to the next delegate. Keep original source/diff read outputs and exposure evidence private for compaction recovery.
 
 Stage-specific complete results:
 
@@ -70,9 +70,9 @@ Verification progress means the open set lost at least one ID and gained none. T
 
 ## Recovery and durable handoff
 
-Persist every `start` locally before dispatch, every accepted result before the next stage, and the complete transition journal in the collapsed audit of each durable PR record. Include the active comment operation's journal prefix and replayed state inline in the publication evaluator's accounting item under [audit publication](./audit-publication.md#lifecycle-accounting-handoff); read-back then records that comment's own receipt locally. Apply the publication plan/recover gates to both ordinary comments and escalation notices before accepting their result, passing actual input/output/receipt locators in `record`'s delivery manifest. On resume, recover that last receipt from the verified comment URL/ID before any retry. The next record carries the extended prefix. This avoids the self-referential requirement to include a comment's future URL in itself.
+Persist every `start` locally before dispatch and every accepted result before the next stage. Save the journal, replayed state, full evidence and all manifests in the private run directory. Apply the [publication gate](./publication.md) for both ordinary comments and escalation notices, preserving each frozen snapshot, approved summary, plan and read-back receipt locally.
 
-Recover the **same** journal from local state and verified paginated PR records. Compare prefixes, retain any reconciled unpublished suffix, and run `show`; never call `init` to resume. If identity, counts, or an unpublished suffix cannot be reconstructed, pause for human reconciliation. Restore original limit/budgets, active stage, ledger, repair ownership and partial delivery, not just the last delivered SHA. A shorter limit is a `limit` event in this history, not a new contract.
+Recover the **same** journal only from local state and run `show`; never call `init` to resume. Reconcile the local manifests, previous receipts and any outstanding effects against actual heads and authenticated paginated PR history. Comments confirm publication only. Missing or conflicting local state, ambiguous prior work or unexplained receipts require human reconciliation before continuing. Restore original limit/budgets, active stage, ledger, repair ownership and partial delivery, not just the last delivered SHA. A shorter limit is a `limit` event in this history, not a new contract.
 
 After replay and history reconciliation, a terminal journal returns its reconciled existing outcome; it accepts no further events and never allocates a new run. For a nonterminal unpaused journal, persist `pause` with the interruption/recovery reason and actual observed heads **before recovery and guarded resume**. This records the crash boundary without clearing the active attempt, authorized operation or charged effort. An already paused journal retains its existing boundary.
 

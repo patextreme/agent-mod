@@ -7,7 +7,7 @@ This is the transition authority. Delegate stages and boundary checks; the orche
 - [Lifecycle guard](./lifecycle.md) and [validator](./lifecycle.mjs): exact CLI/API, persisted boundary events, finite budgets, continuation and recovery rules.
 - [Review scope](./review-scope.md): reviewer brief, full-diff coverage, verifier brief.
 - [Repair policy](./policy.md): threshold, deferral, human decisions.
-- [Report contracts](./report-contracts.md): visible summary plus collapsed audit layers, receipts, and final response.
+- [Report contracts](./report-contracts.md): public summary, private local evidence, receipts, and final response.
 
 ```text
 # RUN is a boundary protocol, not a new orchestration runtime.
@@ -33,13 +33,14 @@ RUN(stage, inputs):
   RETURN replayed state and accepted artifacts
 
 SELECT exact requested PR; ambiguous selection -> ask, not open-ended investigation
-IF new run:
+CHECK local runs for this PR and paginated history; missing or ambiguous prior state -> ask user
+IF confirmed new run:
   INIT original identity, pinned base/head, limit (default 3, accepted integer 1..3),
        finite stage budgets and turn bound BEFORE preparation dispatch
 ELSE:
-  RECOVER publication inventory/links under Report contracts before accepting history
-  RECOVER original full journal prefix from its inline accounting item and local state
-  RECONCILE unpublished suffix; ambiguous identity/accounting -> ESCALATE
+  RECOVER original local journal, evidence, operation manifests and receipts
+  RECONCILE against git and paginated PR history; never reconstruct state from comments
+  IF local state missing or inconsistent: STOP for human reconciliation
   SHOW/replay journal; never initialize a replacement or reset counts
   IF state.outcome: RETURN reconciled existing outcome without any new events/run
   IF not state.paused: APPLY pause with interruption/recovery reason and actual observed heads
@@ -139,8 +140,8 @@ DELIVER:
     RUN deliver(commit): stage authorized hunks only, sign, inspect entire outgoing
                          range and record signed SHA(s); preserve operation ID
     RUN deliver(push): push without force to exact PR head branch; read-back remote SHA
-  RUN deliver(comment): after persisted start, PLAN and RECOVER audit under Report contracts
-                        publish full journal prefix/replayed state inline in accounting
+  RUN deliver(comment): after persisted start, PLAN summary under Report contracts, reject over 60,000
+                        POST exact body once; RECOVER receipt by authenticated read-back
                         pass actual input/plan/receipt paths and URL/ID in result.record manifest
   # Completed effects cannot repeat. An uncertain effect is inspected before retry.
   # No merge transition exists. A repair delivery is not final validation at its
@@ -150,8 +151,8 @@ ESCALATE:
   APPLY pause with exact reason; preserve active attempt and authorized operation
   PRESERVE safe work, ledger, counts, and exact operation state
   APPLY notice-start within the same finite delivery/turn budgets
-  PLAN and RECOVER audit under Report contracts within that charged notice attempt
-  POST and VERIFY escalation record when possible
+  PLAN summary under Report contracts within that charged notice attempt; reject over 60,000
+  POST and VERIFY escalation record when possible; RECOVER receipt by authenticated read-back
   APPLY notice-result with actual receipt (or known failed publication)
   REPORT missing receipts directly if recording fails
   REPORT concise escalation summary, verified record link, and the specific

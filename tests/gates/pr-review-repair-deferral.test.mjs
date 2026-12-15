@@ -156,13 +156,13 @@ test("shipped examples defer only out-of-scope repair-worthy findings", () => {
   assert.equal(records.length, 4, "all four report examples must be parsed");
 
   for (const { name, record } of records) {
-    const visible = record.split("<details>")[0];
+    const visible = record;
     const deferredAt = visible.search(/^\*\*Deferred[^:]*:\*\*/m);
     if (deferredAt === -1) {
-      assert.doesNotMatch(
+      assert.match(
         visible,
-        /^- F-\d{3}/m,
-        `${name}: findings need a visible deferred section`,
+        /Deferred:\*\* 0/,
+        `${name}: missing deferred list`,
       );
       continue;
     }
@@ -200,18 +200,11 @@ test("shipped examples defer only out-of-scope repair-worthy findings", () => {
         `${name}: the one report-only mention must be a count`,
       );
     }
-    const ledger = record.split("Complete ledger:")[1] ?? "";
-    for (const clause of ledger.split(/[;\n]/)) {
-      assert.ok(
-        !(/report-only/i.test(clause) && /\bdeferred\b/i.test(clause)),
-        `${name}: a ledger clause must not defer a report-only finding: ${clause.trim()}`,
-      );
-    }
   }
 
   const capped = records.find(({ name }) => name === "capped round");
   assert.ok(capped, "the capped-round example must exist");
-  const cappedVisible = capped.record.split("<details>")[0];
+  const cappedVisible = capped.record;
   assert.ok(
     cappedVisible.includes(
       "Deferred (repair-worthy, outside this PR's scope):",
@@ -225,9 +218,8 @@ test("shipped examples defer only out-of-scope repair-worthy findings", () => {
     "the capped example must not enumerate or defer a hardening nit",
   );
   assert.match(
-    capped.record,
-    /F-006 report-only/,
-    "the hardening nit stays in the collapsed audit ledger",
+    reportContracts,
+    /Report-only findings stay in the private ledger/,
   );
 });
 

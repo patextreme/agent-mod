@@ -31,8 +31,8 @@ const packagedSkills = {
   "pr-review-repair": [
     "references/pseudocode.md",
     "references/report-contracts.md",
-    "references/audit-publication.md",
-    "references/audit-publication.mjs",
+    "references/publication.md",
+    "references/publication.mjs",
     "references/policy.md",
     "references/prepare.md",
     "references/review-scope.md",
@@ -206,29 +206,11 @@ function recordExample(name) {
   const heading = `### Example: ${name}`;
   const start = reportContracts.indexOf(heading);
   assert.ok(start !== -1, `report contracts must define ${name} example`);
-  // Scan fence-aware: example records contain "### " headings inside their
-  // collapsed audit blocks, so the section must not end at the first one.
-  const lines = reportContracts.slice(start).split("\n");
-  let end = lines.length;
-  let inFence = false;
-  for (let i = 1; i < lines.length; i++) {
-    if (lines[i].startsWith("```")) inFence = !inFence;
-    else if (!inFence && lines[i].startsWith("### ")) {
-      end = i;
-      break;
-    }
-  }
-  const section = lines.slice(0, end).join("\n");
-  const fenced = section.match(/```markdown\n([\s\S]*?)\n```/);
+  const fenced = reportContracts
+    .slice(start)
+    .match(/^```markdown\n([\s\S]*?)\n```/m);
   assert.ok(fenced, `${name} example must include a markdown code block`);
-  const record = fenced[1];
-  const detailsAt = record.indexOf("<details>");
-  assert.ok(detailsAt !== -1, `${name} example must collapse audit details`);
-  return {
-    record,
-    visible: record.slice(0, detailsAt),
-    audit: record.slice(detailsAt),
-  };
+  return { visible: fenced[1] };
 }
 
 function visibleWords(record) {
@@ -239,13 +221,7 @@ function visibleWords(record) {
 }
 
 const recordMarker =
-  /<!-- pr-review-repair run=\S+ round=\d+ kind=(?:summary|escalation) -->/;
-
-const auditPreservations = [
-  "Complete original Standards report",
-  "Complete original Spec report",
-  "Complete ledger",
-];
+  /^<!-- pr-review-repair run=[a-f0-9]+ round=\d+ kind=(?:summary|escalation) op=[\w:]+ -->\n## /;
 
 for (const [name, kind] of [
   ["clean round", "summary"],
@@ -253,23 +229,18 @@ for (const [name, kind] of [
   ["capped round", "summary"],
   ["escalated round", "escalation"],
 ]) {
-  test(`${name} example preserves identity, audit, and bookkeeping`, () => {
+  test(`${name} example preserves identity and public counts without private evidence`, () => {
     const example = recordExample(name);
-    assert.match(example.record, recordMarker);
-    assert.ok(
-      example.record.includes(`kind=${kind} -->`),
-      `${name} example marker must use kind=${kind}`,
+    assert.match(example.visible, recordMarker);
+    assert.ok(example.visible.includes(`kind=${kind} op=`));
+    assert.doesNotMatch(
+      example.visible,
+      /<details>|Complete ledger|Complete original|journal|\x60\x60\x60json/i,
     );
-    assert.ok(
-      example.record.trimEnd().endsWith("</details>"),
-      `${name} example must close the collapsed audit in the same comment`,
+    assert.match(
+      example.visible,
+      /Repair cycles:\*\* \d+ · \*\*Deferred:\*\* \d+ · \*\*Report-only:\*\* \d+/,
     );
-    for (const preserved of auditPreservations) {
-      assert.ok(
-        example.audit.includes(preserved),
-        `${name} collapsed audit must preserve: ${preserved}`,
-      );
-    }
     assert.doesNotMatch(
       example.visible,
       /\/tmp\/|\/home\//,
@@ -367,7 +338,7 @@ test("capped example reports only out-of-scope deferred findings and closed disc
   );
   assert.ok(
     example.visible.includes("F-005") && !example.visible.includes("F-006"),
-    "only repair-worthy out-of-scope findings are enumerated; report-only findings stay in the audit",
+    "only repair-worthy out-of-scope findings are enumerated; report-only details stay private",
   );
   assert.ok(
     example.visible.includes("no review beyond the accepted window"),
@@ -375,14 +346,6 @@ test("capped example reports only out-of-scope deferred findings and closed disc
   );
   assert.match(example.visible, /Deferred:\*\* 1/);
   assert.match(example.visible, /Report-only:\*\* 1/);
-  assert.ok(
-    example.audit.includes("deferred (verification-sourced, never repaired"),
-    "the ledger must record deferred dispositions as never repaired",
-  );
-  assert.ok(
-    example.audit.includes("F-006 report-only"),
-    "report-only findings stay in the collapsed audit ledger",
-  );
 });
 
 test("escalated example places blockers and recovery before routine details", () => {
@@ -399,30 +362,17 @@ test("escalated example places blockers and recovery before routine details", ()
     /recovery action/i,
     "escalation must state the specific recovery action",
   );
-  assert.ok(
-    example.audit.includes("awaiting human input"),
-    "escalated ledger must retain the awaiting-input disposition",
-  );
-  assert.ok(
-    example.audit.includes("incomplete-operation state") &&
-      example.audit.includes("recovery input"),
-    "escalated audit must retain exact operation state and recovery input",
-  );
+  assert.match(example.visible, /F-002/);
 });
 
-test("report contracts require complete collapsed audits without new storage", () => {
+test("report contracts separate private evidence from public summaries", () => {
   for (const required of [
-    "Collapsed audit details",
-    "Complete original Standards and Spec reports",
+    "private local run directory",
+    "Preserve original Standards, Spec and verification reports",
     "full finding ledger",
-    "Run identity, pinned refs",
     "delivery state and receipts",
-    "Nothing is replaced by a digest, external storage, or local-file links",
-    "only as non-public audit references",
     "never label unknown or unavailable checks as green",
-    "never move them into collapsed details",
     "readability target, not a hard cap",
-    "kind=<summary|escalation>",
     "report the unrecorded state directly to the user",
     "never invent a receipt or link",
     "`Rounds: n/L`",
@@ -462,8 +412,10 @@ test("skills keep concise user responses with complete internal handoffs", () =>
     "pr-review skill must retain complete stage outputs",
   );
   assert.ok(
-    prReviewSkill.includes("ledger stays in PR history"),
-    "ledger must stay in PR history, not the user response",
+    prReviewSkill.includes(
+      "check evidence and execution state private and local",
+    ),
+    "internal evidence must stay local",
   );
   assert.ok(
     prReviewSkill.includes("verified PR comment link") &&
@@ -474,15 +426,10 @@ test("skills keep concise user responses with complete internal handoffs", () =>
     prReviewSkill.includes("complete internal handoff"),
     "callers must still receive complete orchestration evidence",
   );
-  assert.ok(
-    reportContracts.includes(
-      "Keep the full reports/ledger in PR history and the internal handoff",
-    ),
-    "complete reports must stay in durable history and internal handoffs",
-  );
-  assert.ok(
-    prReviewPseudocode.includes("visible summary plus collapsed audit layers"),
-    "pseudocode must reference the two record layers",
+  assert.match(prReviewPseudocode, /public summary, private local evidence/);
+  assert.match(
+    prReviewSkill,
+    /reject bodies over 60,000 characters before posting/,
   );
   assert.ok(
     prReviewPseudocode.includes(
