@@ -256,6 +256,42 @@ test("a shorter total window preserves consumed rounds and requires bounded veri
   assert.equal(replay(journal).counts.repair, 1);
 });
 
+test("verification reconciles repair IDs and preserves carried non-repair ledger entries", () => {
+  let journal = stage(
+    stage(prepared({ limit: 1 }), "review", reviewEvidence),
+    "judge",
+    {
+      findings: [
+        openFinding,
+        { id: "F2", status: "deferred", evidence: "out of scope" },
+        { id: "F3", status: "report-only", evidence: "minor" },
+      ],
+      checks: "pass",
+    },
+  );
+  journal = deliverRepair(repaired(journal));
+  assert.throws(
+    () =>
+      stage(journal, "verify", {
+        findings: [{ id: "F2", status: "deferred", evidence: "carried" }],
+        evidence: { head: "h2", checks: "pass" },
+      }),
+    /missing repair finding/,
+  );
+  journal = stage(journal, "verify", {
+    findings: [
+      { id: "F1", status: "resolved", evidence: "targeted regression passes" },
+    ],
+    evidence: { head: "h2", checks: "pass" },
+  });
+  const state = replay(journal);
+  assert.equal(state.findings.F1.status, "resolved");
+  assert.equal(state.findings.F2.status, "deferred");
+  assert.equal(state.findings.F2.evidence, "out of scope");
+  assert.equal(state.findings.F3.status, "report-only");
+  assert.equal(state.findings.F3.evidence, "minor");
+});
+
 test("a crash-reloaded round resumes its original attempt and cumulative counts", () => {
   const persisted = event(prepared({ limit: 1 }), "start", { stage: "review" });
   let journal = JSON.parse(JSON.stringify(persisted));

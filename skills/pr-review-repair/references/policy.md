@@ -9,6 +9,8 @@ Apply during judgment, repair authorization, deferral decisions, and human-input
 - **Repair-worthy:** a confirmed blocker or significant bug whose benefit justifies scope and risk. High-risk corrections require human input rather than downgrading the finding.
 - **Report-only:** minor bugs, cosmetic/naming preferences, speculative hardening, and smells without material consequence. Cheapness alone does not justify repair; allow refactoring only as needed for a qualifying correction. Report-only findings are recorded evidence: never repaired and never deferred.
 
+At judgment, classify every finding, but independently validate only candidate repair-worthy findings and uncertain classifications. Report-only findings retain their axis-report evidence and threshold rationale without separate investigation; a cheap check suggesting material consequence makes the finding uncertain and requires investigation. Prior deferred and report-only ledger entries carry forward unchanged unless fresh evidence changes their disposition.
+
 Investigate uncertainty before editing. Preserve established requirements, tests, recorded decisions, unrelated work, and report-only items.
 
 ## Deferred findings

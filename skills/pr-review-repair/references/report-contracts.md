@@ -6,7 +6,7 @@
 
 Keep the complete record in the [private local run directory](./lifecycle.md#persist-before-spending), not in PR comments. Preserve original Standards, Spec and verification reports, coverage inputs, saved outputs and evaluations, check commands/results and reuse justifications, the full finding ledger, journal and replayed state, repair ownership, delivery state and receipts. Keep prior versions and incomplete attempts. Never attach internal handoffs, logs, local paths or serialized state to the summary, even in hidden or collapsed sections.
 
-For judgment and verification, retain each stable ID with axis provenance, severity, consequence, evidence, scope/threshold reasoning, disposition, fixing commits, resolution evidence and any unblocking input. Reconcile every prior ID, even when omitted by a fresh review. Compare with the previous verified summary's local snapshot to select new or changed work for publication.
+For judgment and verification, retain each stable ID with axis provenance, severity, consequence, evidence, scope/threshold reasoning, disposition, fixing commits, resolution evidence and any unblocking input. Judge records a disposition for every finding, but only candidate repair-worthy findings and uncertain classifications receive independent validation; report-only entries keep their axis-report evidence and threshold rationale. Reconcile every prior repair ID (open or resolved), even when omitted by a fresh review; deferred and report-only entries carry forward unchanged unless fresh evidence changes their disposition. Compare with the previous verified summary's local snapshot to select new or changed work for publication.
 
 ## Visible summary contract
 
@@ -70,7 +70,7 @@ Discovery closed at the selected two-round window. All four repairs verified; on
 
 **Validation:** Full suite, lint, typecheck and format passed fresh. Nix acceptance was unavailable and is not counted as passing.
 
-**Scope:** No further discovery: no review beyond the accepted window ran. Verification covered recorded IDs and affected contracts only.
+**Scope:** No further discovery: no review beyond the accepted window ran. Verification covered recorded repair IDs and affected contracts only.
 
 **Reviewed:** `abc5678` · **Delivered:** `def5678` · **Rounds:** 2/2 · **Repair cycles:** 2 · **Deferred:** 1 · **Report-only:** 1
 ```

@@ -58,7 +58,7 @@ export function evaluateCoverage(record) {
   if (record.stage === "verify") {
     requireValid(
       record.coverage.some((item) => item.kind === "recorded-id"),
-      "verification requires recorded IDs",
+      "verification requires recorded repair IDs",
     );
     requireValid(
       !record.coverage.some((item) => item.kind === "diff"),

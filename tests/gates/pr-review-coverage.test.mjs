@@ -333,6 +333,12 @@ test("reviewer and verifier procedures consume the evaluator, examples, and pers
   assert.match(scope, /required coverage manifest/);
   assert.match(scope, /original evidence and the concise reviewer handoff/);
   assert.match(contract, /coverage-fixtures\.json/);
+  assert.ok(
+    contract.includes(
+      "`recorded-id` rows for every supplied repair ID (open and resolved)",
+    ),
+    "verification manifests cover only repair-tracked IDs",
+  );
   assert.match(
     contract,
     /node "\$COVERAGE_EVALUATOR" "\$STAGE_DIR\/coverage\.json" > "\$STAGE_DIR\/coverage-evaluation\.json"/,

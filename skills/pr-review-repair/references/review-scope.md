@@ -18,7 +18,7 @@ Verification-sourced issues are not reviewers' business during discovery; report
 
 ## Verifier brief
 
-Verification runs only after the discovery window closes. Use a fresh, read-only Agent with the recorded IDs (open and already resolved), each ID's fixing commits, the affected files/contracts, and the required check definitions. Give it no license to survey the PR.
+Verification runs only after the discovery window closes. Use a fresh, read-only Agent with the recorded IDs (open and already resolved)—repair-tracked IDs only, never deferred or report-only entries—each ID's fixing commits, the affected files/contracts, and the required check definitions. The verifier does not re-validate deferred or report-only ledger entries; they carry forward unchanged in the private ledger. Give it no license to survey the PR.
 
 Its question is narrow: **does the current head resolve each open ID, keep every resolved ID resolved, and did the fix break what it touched?** Checking already-resolved IDs is what stops one repair from silently undoing an earlier one.
 
@@ -36,7 +36,7 @@ Verification **confirms, denies, or regresses; it never discovers.** A verifier 
 
 ## Coverage acceptance and recovery
 
-Before briefing, give each delegate its required coverage manifest: the full pinned diff and applicable sources/impact for each reviewer axis; only recorded IDs, required sources, and affected fix contracts for the verifier. Keep optional history separately labeled. The supervisor owns completeness of this finite manifest, not an exhaustive historical-version inventory or read-certification ledger.
+Before briefing, give each delegate its required coverage manifest: the full pinned diff and applicable sources/impact for each reviewer axis; only recorded repair IDs (open and resolved), required sources, and affected fix contracts for the verifier. Keep optional history separately labeled. The supervisor owns completeness of this finite manifest, not an exhaustive historical-version inventory or read-certification ledger.
 
 Read [Coverage evidence](./coverage-evidence.md) before briefing so each delegate receives its schema and bundled examples. Before accepting either axis report or a verifier report, apply that contract's persisted `coverage.json`/reviewer handoff and mandatory evaluator command. Match the returned manifest to the brief and inspect the actual evidence and substantive report; a green declaration alone is insufficient. Keep fresh independent reading and semantic inspection for each axis. A verifier uses the same evidence distinctions without expanding into a fresh PR survey or new repair authority.
 
