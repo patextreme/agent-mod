@@ -518,9 +518,15 @@ test("verification fixes recorded IDs and classifies everything else", () => {
   );
   assert.ok(
     prReviewPseudocode.includes(
-      "VERIFY every recorded ID at the current head",
+      "VERIFY every recorded repair ID (open or resolved) at the current head",
     ) && reviewScope.includes("keep every resolved ID resolved"),
-    "verification must re-check resolved IDs so a later fix cannot undo one",
+    "verification must re-check resolved repair IDs so a later fix cannot undo one",
+  );
+  assert.ok(
+    reviewScope.includes(
+      "The verifier does not re-validate deferred or report-only ledger entries",
+    ),
+    "verification must skip deferred and report-only ledger entries",
   );
   assert.ok(
     reviewScope.includes("the recorded IDs (open and already resolved)"),
@@ -542,6 +548,42 @@ test("verification fixes recorded IDs and classifies everything else", () => {
     reportContracts.includes("## Deferred findings") &&
       reportContracts.includes("never blocks a `limited coverage` finish"),
     "deferred findings need a recording contract that does not block finishing",
+  );
+});
+
+test("judgment and verification deep-validate only repair-relevant findings", () => {
+  assert.ok(
+    prReviewSkill.includes(
+      "Independently validate only candidate repair-worthy findings and uncertain classifications",
+    ),
+    "judge must deep-validate only repair-worthy candidates and uncertainty",
+  );
+  assert.ok(
+    prReviewSkill.includes(
+      "deferred and report-only entries are not in the verifier's manifest or re-validated",
+    ),
+    "verifier must not receive non-repair ledger entries",
+  );
+  assert.ok(
+    repairPolicy.includes(
+      "independently validate only candidate repair-worthy findings and uncertain classifications",
+    ),
+    "repair policy must document scoped validation",
+  );
+  assert.ok(
+    prReviewPseudocode.includes(
+      "TRIAGE every finding; independently validate only candidate repair-worthy",
+    ) &&
+      prReviewPseudocode.includes(
+        "Verification covers every recorded repair ID (open or resolved), not just the open ones",
+      ),
+    "control flow must scope judgment and verification to recorded findings",
+  );
+  assert.ok(
+    reportContracts.includes(
+      "Reconcile every prior repair ID (open or resolved), even when omitted by a fresh review",
+    ),
+    "judgment must reconcile prior repair IDs and carry non-repair entries forward",
   );
 });
 

@@ -107,12 +107,17 @@ function checkEvidence(s, evidence) {
   );
 }
 function ledger(s, findings, verification) {
-  requireThat(Array.isArray(findings), "complete finding ledger required");
+  requireThat(Array.isArray(findings), "finding ledger required");
   const ids = findings.map((f) => f.id);
+  requireThat(new Set(ids).size === ids.length, "duplicate recorded finding");
+  const required = verification
+    ? Object.values(s.findings)
+        .filter((f) => ["open", "resolved"].includes(f.status))
+        .map((f) => f.id)
+    : Object.keys(s.findings);
   requireThat(
-    new Set(ids).size === ids.length &&
-      Object.keys(s.findings).every((id) => ids.includes(id)),
-    "missing/duplicate recorded finding",
+    required.every((id) => ids.includes(id)),
+    verification ? "missing repair finding" : "missing recorded finding",
   );
   let newOpen = false;
   for (const f of findings) {

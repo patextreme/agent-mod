@@ -83,6 +83,9 @@ CONTINUE saved stage through the following accepted boundaries:
     # attempts per round, further constrained by the original total stage budget.
     IF review is incomplete: ESCALATE unless RUN can continue within those bounds
     judgment = RUN judge current reports and accepted evidence locators against the complete ledger
+    # TRIAGE every finding; independently validate only candidate repair-worthy
+    # or uncertain classifications. Report-only findings keep axis-report evidence;
+    # prior deferred/report-only entries carry forward unless fresh evidence changes them.
     WHILE judgment needs investigation:
       RUN investigate uncertain classifications within original finite budget
       judgment = RUN judge again, spending another judgment attempt
@@ -105,8 +108,10 @@ CONTINUE saved stage through the following accepted boundaries:
 
   # Discovery is closed. Fix and verify only what is already recorded.
   # Even an empty open set after delivery needs current-head verification.
-  verify = RUN verify every recorded ID at the current head, plus required checks
-  # VERIFY every recorded ID at the current head includes already resolved IDs.
+  verify = RUN verify every recorded repair ID (open or resolved) at the current head, plus required checks
+  # VERIFY every recorded repair ID (open or resolved) at the current head includes
+  # already resolved IDs; deferred/report-only entries carry forward unchanged
+  # and are never re-validated.
   RESOLVED   -> remove from open; reset that ID's verification_failures to 0
   UNRESOLVED -> keep the ID open; increment that ID's verification_failures
   REGRESSION -> keep the ID open; increment that ID's verification_failures; a
@@ -168,8 +173,9 @@ ESCALATE:
 Rules the flow depends on:
 
 - A complete clean round finishes `verified`; no fourth review ever runs, nor any review beyond a smaller accepted window. Only a complete full-diff round supplies accepted discovery evidence. Starting an interrupted round still consumes its slot; incomplete coverage never establishes success.
+- Judgment classifies every finding but independently validates only candidate repair-worthy findings and uncertain classifications. Report-only findings retain their axis-report evidence without separate investigation; triage that raises a possible material consequence makes the finding uncertain and investigated.
 - Verification **confirms, denies, or regresses; it never discovers.** Deferral is the release valve for repair-worthy work outside the PR's scope: it is recorded and reported, not repaired. Below-threshold findings are report-only; an in-scope repair-worthy new one stays open and escalates.
-- Verification covers every recorded ID, not just the open ones. A repair that undoes an earlier fix is a regression on that ID, not new work.
+- Verification covers every recorded repair ID (open or resolved), not just the open ones; deferred and report-only ledger entries carry forward without re-validation. A repair that undoes an earlier fix is a regression on that ID, not new work.
 - An unrelated or environmental check failure is a material limitation on the evidence, never deferred work. Required checks remain mandatory; unrelated failures are never labeled passing. An escalation answered as environmental resumes the same run and the same window with that limitation recorded; it counts no check as passing and never produces `verified`.
 - Deferred findings never justify another review round or an escalation. Escalation is for stalls, blockers, incomplete evidence or exhausted budgets — including an open ID the closed window cannot repair.
 - Repairs may not add scope. Recorded authorized open IDs are the entire queue after closure. A shorter window closes discovery without waiving resolution, current-head evidence, signing or delivery gates.
